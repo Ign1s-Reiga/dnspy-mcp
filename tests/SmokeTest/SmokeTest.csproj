@@ -1,0 +1,53 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Exercises the transport and protocol layers without dnSpy: it compiles the same sources against
+    a stub tool, binds a real HttpListener on port 5199 and drives both transports over HTTP.
+
+      cd tests\SmokeTest
+      dotnet run -c Release
+
+    Exits 0 when everything passes. Only the parts that don't touch dnSpy's document model are
+    included here; the tools themselves need a live dnSpy process.
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>SmokeTest</RootNamespace>
+    <AssemblyName>SmokeTest</AssemblyName>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <ExtDir>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '..', '..'))</ExtDir>
+    <DnSpyBinDir Condition="'$(DnSpyBinDir)' == ''">$([MSBuild]::NormalizeDirectory('$(ExtDir)', '..', '..'))</DnSpyBinDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <Compile Include="$(ExtDir)Protocol\JsonRpc.cs" />
+    <Compile Include="$(ExtDir)Protocol\McpTypes.cs" />
+    <Compile Include="$(ExtDir)Protocol\McpDispatcher.cs" />
+    <Compile Include="$(ExtDir)Transport\Logger.cs" />
+    <Compile Include="$(ExtDir)Transport\SseChannel.cs" />
+    <Compile Include="$(ExtDir)Transport\McpSession.cs" />
+    <Compile Include="$(ExtDir)Transport\McpHttpServer.cs" />
+    <Compile Include="$(ExtDir)Settings\McpSettings.cs" />
+    <Compile Include="$(ExtDir)Tools\IMcpTool.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="dnSpy.Contracts.DnSpy"><HintPath>$(DnSpyBinDir)dnSpy.Contracts.DnSpy.dll</HintPath></Reference>
+    <Reference Include="dnSpy.Contracts.Logic"><HintPath>$(DnSpyBinDir)dnSpy.Contracts.Logic.dll</HintPath></Reference>
+    <Reference Include="dnlib"><HintPath>$(DnSpyBinDir)dnlib.dll</HintPath></Reference>
+    <Reference Include="System.ComponentModel.Composition"><HintPath>$(DnSpyBinDir)System.ComponentModel.Composition.dll</HintPath></Reference>
+    <Reference Include="Microsoft.VisualStudio.CoreUtility"><HintPath>$(DnSpyBinDir)Microsoft.VisualStudio.CoreUtility.dll</HintPath></Reference>
+    <Reference Include="Microsoft.VisualStudio.Text.Data"><HintPath>$(DnSpyBinDir)Microsoft.VisualStudio.Text.Data.dll</HintPath></Reference>
+    <Reference Include="Microsoft.VisualStudio.Text.Logic"><HintPath>$(DnSpyBinDir)Microsoft.VisualStudio.Text.Logic.dll</HintPath></Reference>
+    <Reference Include="Microsoft.VisualStudio.Text.UI"><HintPath>$(DnSpyBinDir)Microsoft.VisualStudio.Text.UI.dll</HintPath></Reference>
+    <Reference Include="Microsoft.VisualStudio.Text.UI.Wpf"><HintPath>$(DnSpyBinDir)Microsoft.VisualStudio.Text.UI.Wpf.dll</HintPath></Reference>
+  </ItemGroup>
+
+</Project>

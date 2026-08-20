@@ -1,0 +1,14 @@
+<Project>
+
+  <PropertyGroup>
+    <!-- Root of the dnSpyEx installation (…\dnSpy-net-win64\bin). Override on the command line
+         with /p:DnSpyBinDir=… when the sources live outside the Extensions folder. -->
+    <DnSpyBinDir Condition="'$(DnSpyBinDir)' == ''">$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..', '..'))</DnSpyBinDir>
+
+    <!-- Keep every build artifact under build\ so no stray *.x.dll ends up where dnSpy scans
+         for extensions (it looks in Extensions\ and one level below it). -->
+    <BaseOutputPath>$(MSBuildThisFileDirectory)build\bin\</BaseOutputPath>
+    <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory)build\obj\</BaseIntermediateOutputPath>
+  </PropertyGroup>
+
+</Project>

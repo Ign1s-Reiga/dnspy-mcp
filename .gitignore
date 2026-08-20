@@ -1,0 +1,18 @@
+# Build output. Directory.Build.props redirects bin/ and obj/ here so that no stray
+# *.x.dll ends up where dnSpy scans for extensions.
+build/
+
+# The build's DeployToDnSpy target drops the extension next to the sources, because that
+# is exactly where dnSpy loads it from. Those two files are artifacts, not sources.
+*.x.dll
+*.x.pdb
+
+# The smoke test is a separate project with its own default output paths.
+tests/**/bin/
+tests/**/obj/
+
+# Editor / tooling noise
+.vs/
+.idea/
+*.user
+*.suo

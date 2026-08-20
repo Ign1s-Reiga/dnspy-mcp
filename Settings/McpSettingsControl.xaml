@@ -1,0 +1,54 @@
+<UserControl x:Class="DnSpyMCP.Settings.McpSettingsControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <Thickness x:Key="RowMargin">0,0,0,6</Thickness>
+    </UserControl.Resources>
+    <StackPanel Margin="5">
+
+        <TextBlock Text="Transport" FontWeight="Bold" Margin="0,0,0,6" />
+
+        <CheckBox Content="Start the server automatically when dnSpy loads"
+                  IsChecked="{Binding AutoStart}" Margin="{StaticResource RowMargin}" />
+        <CheckBox Content="Enable Streamable HTTP endpoint (/mcp)"
+                  IsChecked="{Binding EnableStreamableHttp}" Margin="{StaticResource RowMargin}" />
+        <CheckBox Content="Enable legacy HTTP+SSE endpoints (/sse and /messages)"
+                  IsChecked="{Binding EnableLegacySse}" Margin="{StaticResource RowMargin}" />
+
+        <Grid Margin="0,6,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <TextBlock Grid.Row="0" Grid.Column="0" Text="Bind address:" VerticalAlignment="Center" Margin="0,0,8,6" />
+            <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding BindAddress, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,6" />
+
+            <TextBlock Grid.Row="1" Grid.Column="0" Text="Port:" VerticalAlignment="Center" Margin="0,0,8,6" />
+            <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Port, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,6" />
+
+            <TextBlock Grid.Row="2" Grid.Column="0" Text="Bearer token:" VerticalAlignment="Center" Margin="0,0,8,6" />
+            <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding AuthToken, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,6" />
+
+            <TextBlock Grid.Row="3" Grid.Column="0" Text="Max response chars:" VerticalAlignment="Center" Margin="0,0,8,6" />
+            <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding MaxResponseCharacters, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,6" />
+        </Grid>
+
+        <TextBlock Text="Security" FontWeight="Bold" Margin="0,10,0,6" />
+
+        <CheckBox Content="Reject requests with a non-local Origin header (blocks DNS rebinding)"
+                  IsChecked="{Binding ValidateOrigin}" Margin="{StaticResource RowMargin}" />
+        <CheckBox Content="Allow assembly editing (patch_method_il, save_module, ...)"
+                  IsChecked="{Binding EnableEditing}" Margin="{StaticResource RowMargin}" />
+
+        <TextBlock TextWrapping="Wrap" Margin="0,6,0,0" Opacity="0.8"
+                   Text="Leave the bind address on 127.0.0.1 unless you know what you are doing: the server hands out decompiled source for every assembly open in dnSpy, and binding any other address needs an elevated process or a netsh URL reservation. Leave the bearer token empty for loopback-only use." />
+
+    </StackPanel>
+</UserControl>

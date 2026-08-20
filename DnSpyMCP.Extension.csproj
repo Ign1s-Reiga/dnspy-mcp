@@ -1,0 +1,102 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- dnSpyEx 6.6 (net-win64) is a self-contained net10.0 app; extensions must match its TFM. -->
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <!-- dnSpy only loads extensions whose file name ends in ".x.dll". -->
+    <AssemblyName>DnSpyMCP.Extension.x</AssemblyName>
+    <RootNamespace>DnSpyMCP</RootNamespace>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <ProduceReferenceAssembly>false</ProduceReferenceAssembly>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- Everything we reference is already loaded by the dnSpy process. -->
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <EnableDynamicLoading>false</EnableDynamicLoading>
+    <Version>1.0.0</Version>
+    <Company>DnSpyMCP</Company>
+    <Product>dnSpy MCP Server</Product>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Remove="build\**" />
+    <Page Remove="build\**" />
+    <None Remove="build\**" />
+    <!-- The smoke test is its own project; it pulls these sources in by path. -->
+    <Compile Remove="tests\**" />
+    <Page Remove="tests\**" />
+    <None Remove="tests\**" />
+  </ItemGroup>
+
+  <!--
+    Reference the assemblies straight out of the dnSpy installation. Private="false" keeps them
+    out of the output folder: the host process already has them loaded, and shipping a second
+    copy inside Extensions\ would give us duplicate assembly identities and break MEF.
+  -->
+  <ItemGroup>
+    <Reference Include="dnSpy.Contracts.DnSpy">
+      <HintPath>$(DnSpyBinDir)dnSpy.Contracts.DnSpy.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="dnSpy.Contracts.Logic">
+      <HintPath>$(DnSpyBinDir)dnSpy.Contracts.Logic.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="dnlib">
+      <HintPath>$(DnSpyBinDir)dnlib.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="System.ComponentModel.Composition">
+      <HintPath>$(DnSpyBinDir)System.ComponentModel.Composition.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Microsoft.CodeAnalysis">
+      <HintPath>$(DnSpyBinDir)Microsoft.CodeAnalysis.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Microsoft.CodeAnalysis.CSharp">
+      <HintPath>$(DnSpyBinDir)Microsoft.CodeAnalysis.CSharp.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Microsoft.VisualStudio.CoreUtility">
+      <HintPath>$(DnSpyBinDir)Microsoft.VisualStudio.CoreUtility.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Microsoft.VisualStudio.Text.Data">
+      <HintPath>$(DnSpyBinDir)Microsoft.VisualStudio.Text.Data.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Microsoft.VisualStudio.Text.Logic">
+      <HintPath>$(DnSpyBinDir)Microsoft.VisualStudio.Text.Logic.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Microsoft.VisualStudio.Text.UI">
+      <HintPath>$(DnSpyBinDir)Microsoft.VisualStudio.Text.UI.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Microsoft.VisualStudio.Text.UI.Wpf">
+      <HintPath>$(DnSpyBinDir)Microsoft.VisualStudio.Text.UI.Wpf.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <Target Name="VerifyDnSpyBinDir" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(DnSpyBinDir)dnSpy.Contracts.DnSpy.dll')"
+           Text="dnSpy.Contracts.DnSpy.dll was not found in '$(DnSpyBinDir)'. Point DnSpyBinDir at your dnSpy 'bin' folder, e.g. dotnet build /p:DnSpyBinDir=C:\dnSpy\bin\" />
+  </Target>
+
+  <!-- dnSpy loads Extensions\<dir>\<name>.x.dll, so drop the build output next to the sources. -->
+  <Target Name="DeployToDnSpy" AfterTargets="Build">
+    <ItemGroup>
+      <DeployFiles Include="$(TargetPath)" />
+      <DeployFiles Include="$(TargetDir)$(TargetName).pdb" Condition="Exists('$(TargetDir)$(TargetName).pdb')" />
+    </ItemGroup>
+    <Copy SourceFiles="@(DeployFiles)" DestinationFolder="$(MSBuildProjectDirectory)" ContinueOnError="true" />
+    <Message Importance="high" Text="Deployed $(TargetFileName) -> $(MSBuildProjectDirectory)" />
+  </Target>
+
+</Project>

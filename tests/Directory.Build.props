@@ -1,0 +1,4 @@
+<Project>
+  <!-- Intentionally empty: stops MSBuild walking up into the extension's Directory.Build.props,
+       which would redirect this project's output into the extension's build folder. -->
+</Project>
