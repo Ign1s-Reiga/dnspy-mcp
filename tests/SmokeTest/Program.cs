@@ -56,6 +56,9 @@ namespace SmokeTest {
 			var healthBody = await health.Content.ReadAsStringAsync();
 			Check("GET /health -> 200", (int)health.StatusCode == 200, healthBody);
 			Check("health reports the tool", healthBody.Contains("\"tools\":1"), healthBody);
+			Check("health reports the assembly version",
+				McpConstants.ServerVersion != "0.0.0" && healthBody.Contains($"\"version\":\"{McpConstants.ServerVersion}\""),
+				McpConstants.ServerVersion + " / " + healthBody);
 
 			Console.WriteLine("== streamable http: initialize ==");
 			var initReq = new HttpRequestMessage(HttpMethod.Post, Base + "/mcp") {

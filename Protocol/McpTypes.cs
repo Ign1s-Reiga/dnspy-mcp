@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Reflection;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 
@@ -14,7 +15,26 @@ namespace DnSpyMCP.Protocol {
 		};
 
 		public const string ServerName = "dnspy-mcp";
-		public const string ServerVersion = "1.0.0";
+
+		/// <summary>
+		/// Reported to clients in the initialize handshake and on /health. Taken from the assembly
+		/// so a tagged release build carries its real version, rather than a constant that has to be
+		/// remembered separately from the tag.
+		/// </summary>
+		public static readonly string ServerVersion = ResolveVersion();
+
+		static string ResolveVersion() {
+			var assembly = typeof(McpConstants).Assembly;
+			// InformationalVersion is the full value handed to /p:Version, prerelease suffix and
+			// all; AssemblyVersion is padded to four parts and drops the suffix.
+			var informational = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+			if (!string.IsNullOrEmpty(informational)) {
+				// The SDK appends "+<commit sha>" when source link is on; clients want a bare version.
+				var plus = informational!.IndexOf('+');
+				return plus < 0 ? informational! : informational!.Substring(0, plus);
+			}
+			return assembly.GetName().Version?.ToString(3) ?? "0.0.0";
+		}
 
 		public const string SessionIdHeader = "Mcp-Session-Id";
 		public const string ProtocolVersionHeader = "MCP-Protocol-Version";
