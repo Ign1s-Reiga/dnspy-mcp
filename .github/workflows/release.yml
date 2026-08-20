@@ -1,0 +1,124 @@
+name: Release
+
+# Tag-only. There is deliberately no build on push or pull_request: the job has to download
+# a ~100 MB dnSpy archive to get its reference assemblies, which is not worth doing on every
+# commit. Cut a release with:  git tag v1.0.0 && git push origin v1.0.0
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+env:
+  # The extension compiles against dnSpy's own assemblies, so this has to be the release
+  # people will actually drop the build into. Bump it together with the TargetFramework in
+  # DnSpyMCP.Extension.csproj, which tracks whatever runtime that dnSpy build targets.
+  DNSPY_VERSION: v6.6.0
+  DNSPY_ASSET: dnSpy-net-win64.zip
+
+jobs:
+  release:
+    # WPF and net10.0-windows; this cannot be built anywhere but Windows.
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Cache dnSpy reference assemblies
+        id: dnspy-cache
+        uses: actions/cache@v4
+        with:
+          path: dnspy
+          key: dnspy-${{ env.DNSPY_VERSION }}-${{ env.DNSPY_ASSET }}
+
+      - name: Download dnSpy
+        if: steps.dnspy-cache.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: |
+          $url = "https://github.com/dnSpyEx/dnSpy/releases/download/$env:DNSPY_VERSION/$env:DNSPY_ASSET"
+          Write-Host "Downloading $url"
+          Invoke-WebRequest -Uri $url -OutFile dnspy.zip
+          Expand-Archive -Path dnspy.zip -DestinationPath dnspy -Force
+
+      - name: Locate DnSpyBinDir
+        shell: pwsh
+        run: |
+          # Find the assemblies rather than hardcoding a path inside the archive, so a change
+          # in its layout fails loudly here instead of as a confusing missing-reference error.
+          $probe = Get-ChildItem -Path dnspy -Recurse -Filter dnSpy.Contracts.DnSpy.dll |
+                   Select-Object -First 1
+          if (-not $probe) {
+            throw "dnSpy.Contracts.DnSpy.dll not found in $env:DNSPY_ASSET"
+          }
+          $binDir = $probe.Directory.FullName
+          Write-Host "DnSpyBinDir = $binDir"
+          "DNSPY_BIN_DIR=$binDir\" >> $env:GITHUB_ENV
+
+      - name: Resolve version from tag
+        shell: pwsh
+        run: |
+          $version = "${{ github.ref_name }}" -replace '^v', ''
+          if ($version -notmatch '^\d+\.\d+\.\d+') {
+            throw "Tag '${{ github.ref_name }}' is not a version tag like v1.2.3"
+          }
+          "BUILD_VERSION=$version" >> $env:GITHUB_ENV
+
+      - name: Build
+        run: >
+          dotnet build -c Release
+          /p:DnSpyBinDir="${{ env.DNSPY_BIN_DIR }}"
+          /p:Version=${{ env.BUILD_VERSION }}
+
+      # Covers the transport and protocol layers against a real HttpListener. The tools
+      # themselves need a live dnSpy process and are not exercised here.
+      - name: Smoke test
+        working-directory: tests/SmokeTest
+        run: dotnet run -c Release /p:DnSpyBinDir="${{ env.DNSPY_BIN_DIR }}"
+
+      - name: Package
+        shell: pwsh
+        run: |
+          # dnSpy loads Extensions\<folder>\<name>.x.dll, so ship that folder shape: users
+          # drop the extracted DnSpyMCP.Extension folder straight into bin\Extensions.
+          $stage = "package/DnSpyMCP.Extension"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          $out = "build/bin/Release/net10.0-windows"
+          Copy-Item "$out/DnSpyMCP.Extension.x.dll" $stage
+          Copy-Item "$out/DnSpyMCP.Extension.x.pdb" $stage
+          Copy-Item "README.md" $stage
+          Compress-Archive -Path $stage -DestinationPath "DnSpyMCP.Extension-${{ github.ref_name }}.zip" -Force
+
+      - name: Create release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Written to a file rather than passed with --notes: the body contains backticks and
+          # backslashes, and a single-quoted here-string keeps PowerShell out of it entirely.
+          # (The ${{ }} expressions are substituted by Actions before this script runs.)
+          $notes = @'
+          Built against dnSpyEx ${{ env.DNSPY_VERSION }} (`${{ env.DNSPY_ASSET }}`).
+
+          ## Install
+
+          Extract the zip into your dnSpy `bin\Extensions` folder so the layout ends up as:
+
+          ```
+          dnSpy\bin\Extensions\DnSpyMCP.Extension\DnSpyMCP.Extension.x.dll
+          ```
+
+          Restart dnSpy. The MCP server starts on `http://127.0.0.1:5170` by default; see
+          **Options -> MCP Server** to change the port or turn features off.
+          '@
+          Set-Content -Path release-notes.md -Value $notes -Encoding utf8
+
+          gh release create "${{ github.ref_name }}" `
+            "DnSpyMCP.Extension-${{ github.ref_name }}.zip" `
+            --title "${{ github.ref_name }}" `
+            --notes-file release-notes.md
