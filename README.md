@@ -254,3 +254,11 @@ notifications answering 202, batching, malformed JSON, unknown sessions, SSE fra
 takeover on reconnect, the legacy endpoint handshake, origin rejection, bearer auth, and
 stop/restart. Exits non-zero on any failure. The tools themselves need a live dnSpy process and
 aren't covered here.
+
+## License
+
+GPL-3.0-or-later. See [LICENSE](LICENSE).
+
+This is an extension for [dnSpyEx](https://github.com/dnSpyEx/dnSpy), which is GPL-3.0, and it
+compiles against dnSpy's own contract assemblies. Matching its license keeps the combination
+unambiguous.
