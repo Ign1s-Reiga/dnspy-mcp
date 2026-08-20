@@ -101,7 +101,7 @@ jobs:
         run: |
           # Written to a file rather than passed with --notes: the body contains backticks and
           # backslashes, and a single-quoted here-string keeps PowerShell out of it entirely.
-          # (The ${{ }} expressions are substituted by Actions before this script runs.)
+          # (GitHub substitutes its expressions into this script before PowerShell sees it.)
           $notes = @'
           Built against dnSpyEx ${{ env.DNSPY_VERSION }} (`${{ env.DNSPY_ASSET }}`).
 
